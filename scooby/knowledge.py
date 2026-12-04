@@ -10,7 +10,10 @@ particular modules (``VERSION_ATTRIBUTES``, ``VERSION_METHODS``)
 
 from __future__ import annotations
 
+__lazy_modules__ = ['pathlib', 'platform', 'sysconfig']
+
 from pathlib import Path
+import platform
 import sys
 import sysconfig
 from typing import TYPE_CHECKING, Literal
@@ -149,7 +152,7 @@ def get_standard_lib_modules() -> set[str]:
         'time',
         'unicodedata',
         'mmap',
-    }.union(stdlib_pkgs)
+    }.union(stdlib_pkgs, sys.stdlib_module_names)
 
 
 def version_tuple(v: str) -> tuple[int, ...]:
@@ -236,8 +239,6 @@ def get_filesystem_type() -> str | Literal[False]:
         import psutil  # lazy-load see PR#85
     except ImportError:
         psutil = False
-    from pathlib import Path  # lazy-load see PR#85
-    import platform  # lazy-load see PR#85
 
     # Skip Windows due to https://github.com/banesullivan/scooby/issues/75
     fs_type: str | Literal[False]

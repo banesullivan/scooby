@@ -2,6 +2,17 @@
 
 from __future__ import annotations
 
+__lazy_modules__ = [
+    'html',
+    'importlib',
+    'importlib.metadata',
+    'json',
+    'multiprocessing',
+    'platform',
+    're',
+    'textwrap',
+]
+
 from datetime import datetime, timezone
 import html as _html
 import importlib
@@ -12,8 +23,11 @@ from importlib.metadata import (
     version as importlib_version,
 )
 import json
+import multiprocessing
+import platform
 import re
 import sys
+import textwrap
 from types import ModuleType
 from typing import Any, Literal, cast
 
@@ -48,36 +62,36 @@ class PlatformInfo:
         E.g. ``'Linux (name version)'``, ``'Windows'``, or ``'Darwin'``. An empty string is
         returned if the value cannot be determined.
         """
-        s = platform().system()
+        s = platform.system()
         if s == 'Linux':
             try:
                 s += (
-                    f' ({platform().freedesktop_os_release()["NAME"]} '
-                    f'{platform().freedesktop_os_release()["VERSION_ID"]})'
+                    f' ({platform.freedesktop_os_release()["NAME"]} '
+                    f'{platform.freedesktop_os_release()["VERSION_ID"]})'
                 )
             except Exception:  # noqa: BLE001, S110
                 pass
         elif s == 'Windows':
             try:
-                release, version, csd, ptype = platform().win32_ver()
+                release, version, csd, ptype = platform.win32_ver()
                 s += f' ({release} {version} {csd} {ptype})'
             except Exception:  # noqa: BLE001, S110
                 pass
         elif s == 'Darwin':
             try:
-                release, _, _ = platform().mac_ver()
+                release, _, _ = platform.mac_ver()
                 s += f' (macOS {release})'
             except Exception:  # noqa: BLE001, S110
                 pass
         elif s == 'Java':
-            # TODO: parse platform().java_ver()
+            # TODO: parse platform.java_ver()
             pass
         return s
 
     @property
     def platform(self) -> str:
         """Return the platform."""
-        return platform().platform()
+        return platform.platform()
 
     @property
     def machine(self) -> str:
@@ -85,19 +99,17 @@ class PlatformInfo:
 
         An empty string is returned if the value cannot be determined.
         """
-        return platform().machine()
+        return platform.machine()
 
     @property
     def architecture(self) -> str:
         """Return the bit architecture used for the executable."""
-        return platform().architecture()[0]
+        return platform.architecture()[0]
 
     @property
     def cpu_count(self) -> int:
         """Return the number of CPUs in the system."""
         if not hasattr(self, '_cpu_count'):
-            import multiprocessing  # lazy-load see PR#85
-
             self._cpu_count = multiprocessing.cpu_count()
         return self._cpu_count
 
@@ -357,8 +369,6 @@ class Report(PlatformInfo, PythonInfo):
         def line_sep(sep: str = '-', *, newlines: bool = False) -> str:
             line = self.text_width * sep
             return '\n' + line + '\n' if newlines else line
-
-        import textwrap  # lazy-load see PR#85
 
         # Width for text-version
         text = line_sep(newlines=True)
@@ -695,13 +705,6 @@ def get_version(module: str | ModuleType) -> tuple[str, str | None]:
 
     # If still not found, return VERSION_NOT_FOUND
     return name, VERSION_NOT_FOUND
-
-
-def platform() -> ModuleType:
-    """Return platform as lazy load; see PR#85."""
-    import platform
-
-    return platform
 
 
 def get_distribution_dependencies(
