@@ -360,20 +360,48 @@ def test_import_os_error() -> None:
     assert scooby.Report(['pyvips'])
 
 
-@pytest.mark.skipif(not sys.platform.startswith('linux'), reason='Not Linux.')
-def test_import_time() -> None:
-    # Relevant for packages which provide a CLI:
-    # How long does it take to import?
-    cmd = ['time', '-f', '%U', sys.executable, '-c', 'import scooby']
-    # Run it twice, just in case.
-    subprocess.run(cmd, check=False)
-    subprocess.run(cmd, check=False)
-    # Capture it
-    out = subprocess.run(cmd, check=False, capture_output=True)
+@pytest.mark.skipif(sys.version_info < (3, 15), reason='Lazy imports require Python 3.15+.')
+def test_lazy_imports() -> None:
+    code = (
+        'import sys\n'
+        'before = set(sys.modules)\n'
+        'import scooby\n'
+        'loaded = set(sys.modules) - before\n'
+        'lazy = set(sys.lazy_modules)\n'
+        'import json\n'
+        'print(\n'
+        '    json.dumps(\n'
+        '        {"before": sorted(before), "loaded": sorted(loaded), "lazy": sorted(lazy)}\n'
+        '    )\n'
+        ')\n'
+    )
+    out = subprocess.run(
+        [sys.executable, '-c', code],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    data = json.loads(out.stdout)
+    before = set(data['before'])
+    loaded = set(data['loaded'])
+    lazy = set(data['lazy'])
 
-    # Currently we check t < 0.2 s.
-    t_expected = 0.2
-    assert float(out.stderr.decode('utf-8')[:-1]) < t_expected
+    expected_lazy = {
+        'html',
+        'importlib',
+        'importlib.metadata',
+        'json',
+        'multiprocessing',
+        'pathlib',
+        'platform',
+        're',
+        'sysconfig',
+        'textwrap',
+    }
+    for mod in expected_lazy:
+        if mod not in before:
+            assert mod in lazy, f'{mod!r} was not registered in sys.lazy_modules'
+            assert mod not in loaded, f'{mod!r} was eagerly imported'
 
 
 @pytest.mark.script_launch_mode('subprocess')

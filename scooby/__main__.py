@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__lazy_modules__ = ['fnmatch', 'importlib', 'importlib.metadata', 'runpy']
+
 import argparse
 import fnmatch
 import importlib
